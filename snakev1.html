@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Snake - Edición de Sonido Total</title>
+    <style>
+        body { 
+            display: flex; justify-content: center; align-items: center; 
+            height: 100vh; margin: 0; background: #2c3e50; color: white; 
+            font-family: 'Segoe UI', sans-serif; overflow: hidden; 
+        }
+
+        #secret-apple {
+            position: fixed; top: 2px; left: 2px; cursor: pointer;
+            font-size: 10px; z-index: 9999; opacity: 0.3; user-select: none;
+        }
+
+        .main-wrapper { display: flex; align-items: flex-end; gap: 25px; }
+
+        .ach-column {
+            display: flex; flex-direction: column; 
+            justify-content: space-around; 
+            width: 320px; height: 600px; padding: 20px;
+            box-sizing: border-box;
+            background: rgba(0,0,0,0.6); border-radius: 20px;
+            border: 5px solid rgba(255,255,255,0.1);
+            text-align: center;
+        }
+
+        .ach-column h3 { 
+            margin: 0; color: #f1c40f; text-transform: uppercase; 
+            font-size: 2.2rem; letter-spacing: 2px;
+        }
+
+        .ach-item {
+            font-size: 1.1rem; padding: 15px 10px; border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05); color: #95a5a6;
+            transition: all 0.3s ease; border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        @keyframes unlockPop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); filter: brightness(1.4); }
+            100% { transform: scale(1.05); }
+        }
+
+        .ach-unlocked {
+            background: rgba(46, 204, 113, 0.2) !important; 
+            color: #2ecc71 !important;
+            border: 2px solid #2ecc71 !important; 
+            box-shadow: 0 0 15px rgba(46, 204, 113, 0.5);
+            animation: unlockPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            font-weight: bold;
+        }
+
+        #game-container {
+            position: relative; width: 600px; height: 600px;
+            border: 5px solid #ecf0f1; background: #000;
+        }
+
+        canvas { display: block; }
+        
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.9); display: flex; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 10;
+        }
+
+        #countdown-display { font-size: 10rem; color: #2ecc71; display: none; font-weight: bold; }
+        #start-screen h2 { font-size: 5rem; color: #2ecc71; margin-bottom: 20px; }
+        
+        .btn-group { display: flex; gap: 15px; }
+
+        button {
+            padding: 18px 30px; font-size: 1.3rem; background: #2ecc71;
+            border: none; color: white; cursor: pointer; border-radius: 15px;
+            font-weight: bold; box-shadow: 0 6px 0 #27ae60;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        button:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        button:active { transform: translateY(4px); box-shadow: 0 2px 0 #27ae60; }
+
+        .btn-menu { background: #34495e; box-shadow: 0 6px 0 #2c3e50; }
+        .btn-menu:active { box-shadow: 0 2px 0 #2c3e50; }
+
+        .score-board { margin-bottom: 10px; text-align: center; }
+        .score-board h1 { font-size: 2.5rem; margin: 0; }
+    </style>
+</head>
+<body>
+
+    <div id="secret-apple" onclick="unlockSecret()">🍎</div>
+
+    <div class="main-wrapper">
+        <div class="ach-column">
+            <h3>LOGROS</h3>
+            <div id="ach-0" class="ach-item">🔒 A dieta</div>
+            <div id="ach-1" class="ach-item">🔒 Esto solo es el principio</div>
+            <div id="ach-2" class="ach-item">🔒 Novato</div>
+            <div id="ach-3" class="ach-item">🔒 Comelón</div>
+            <div id="ach-4" class="ach-item">🔒 Ponte a estudiar</div>
+        </div>
+
+        <div id="game-area">
+            <div class="score-board">
+                <h1>Puntos: <span id="score">0</span> 🏆</h1>
+                <span style="color: #f1c40f; font-weight: bold; font-size: 1.2rem;">Récord: <span id="high-score">0</span></span>
+            </div>
+            <div id="game-container">
+                <div id="countdown-display" class="overlay">3</div>
+                <canvas id="snakeGame" width="600" height="600"></canvas>
+                
+                <div id="start-screen" class="overlay">
+                    <h2>SNAKE 🐍</h2>
+                    <button onmouseover="hoverSfx()" onclick="clickSfx(); preStart()">¡JUGAR!</button>
+                </div>
+                
+                <div id="game-over" class="overlay" style="display:none;">
+                    <h2 style="color: #e74c3c; font-size: 3.5rem; margin: 0;">¡FIN DEL JUEGO! 💀</h2>
+                    <p style="font-size: 2.2rem; margin: 20px 0;">Puntaje Final: <span id="final-score">0</span></p>
+                    <div class="btn-group">
+                        <button onmouseover="hoverSfx()" onclick="clickSfx(); preStart()">REINTENTAR</button>
+                        <button class="btn-menu" onmouseover="hoverSfx()" onclick="clickSfx(); goToMenu()">MENÚ</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ach-column">
+            <h3>LOGROS</h3>
+            <div id="ach-5" class="ach-item">🔒 Búscate una vida</div>
+            <div id="ach-6" class="ach-item">🔒 ¿Posees alguna condición?</div>
+            <div id="ach-7" class="ach-item">🔒 Agujero negro</div>
+            <div id="ach-8" class="ach-item">🔒 Suicida</div>
+            <div id="ach-9" class="ach-item">🔒 Observador</div>
+        </div>
+    </div>
+
+    <audio id="bgMusic" loop>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const canvas = document.getElementById("snakeGame");
+        const ctx = canvas.getContext("2d");
+        const bgMusic = document.getElementById("bgMusic");
+        const box = 20;
+        
+        let score, snake, food, d, nextDir, gameLoop, animFrame;
+        let particles = [];
+        let currentSpeed = 200;
+        const MIN_SPEED = 60;
+        const SPEED_DECREMENT = (200 - 60) / 75;
+
+        const achNames = ["A dieta", "Esto solo es el principio", "Novato", "Comelón", "Ponte a estudiar", "Búscate una vida", "¿Posees alguna condición?", "Agujero negro", "Suicida", "Observador"];
+
+        class Particle {
+            constructor(x, y) {
+                this.x = x; this.y = y;
+                this.size = Math.random() * 3 + 1;
+                this.vx = (Math.random() - 0.5) * 8;
+                this.vy = (Math.random() - 0.5) * 8;
+                this.life = 1.0;
+            }
+            update() { this.x += this.vx; this.y += this.vy; this.life -= 0.02; }
+            draw() {
+                ctx.fillStyle = `rgba(46, 204, 113, ${this.life})`;
+                ctx.fillRect(this.x, this.y, this.size, this.size);
+            }
+        }
+
+        // --- SISTEMA DE AUDIO ---
+        function playSfx(freq, type, dur, vol = 0.1) {
+            try {
+                const context = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = context.createOscillator();
+                const gain = context.createGain();
+                osc.type = type; osc.frequency.setValueAtTime(freq, context.currentTime);
+                gain.gain.setValueAtTime(vol, context.currentTime);
+                osc.connect(gain); gain.connect(context.destination);
+                osc.start(); osc.stop(context.currentTime + dur);
+            } catch(e) {}
+        }
+
+        function hoverSfx() { playSfx(300, "sine", 0.05, 0.03); }
+        function clickSfx() { playSfx(600, "square", 0.1, 0.05); }
+
+        function preStart() {
+            document.getElementById("start-screen").style.display = "none";
+            document.getElementById("game-over").style.display = "none";
+            const cd = document.getElementById("countdown-display");
+            cd.style.display = "flex";
+            
+            bgMusic.play().then(() => bgMusic.pause()).catch(() => {});
+
+            let count = 3;
+            cd.innerText = count;
+            playSfx(440, "sine", 0.1);
+            
+            const timer = setInterval(() => {
+                count--;
+                if(count > 0) { 
+                    cd.innerText = count; 
+                    playSfx(440, "sine", 0.1); 
+                } else { 
+                    clearInterval(timer); 
+                    cd.style.display = "none"; 
+                    playSfx(880, "sine", 0.2);
+                    startGame(); 
+                }
+            }, 600);
+        }
+
+        function startGame() {
+            score = 0; 
+            document.getElementById("score").innerText = 0;
+            currentSpeed = 200; d = "RIGHT"; nextDir = "RIGHT";
+            snake = [{x: 10*box, y: 15*box}];
+            food = {x: Math.floor(Math.random()*30)*box, y: Math.floor(Math.random()*30)*box};
+            particles = [];
+            
+            bgMusic.currentTime = 0;
+            bgMusic.play().catch(() => {});
+            
+            if(gameLoop) clearTimeout(gameLoop);
+            updateAchievementUI();
+            runGame();
+            if(!animFrame) drawEverything();
+        }
+
+        function goToMenu() {
+            document.getElementById("game-over").style.display = "none";
+            document.getElementById("start-screen").style.display = "flex";
+            ctx.fillStyle = "black";
+            ctx.fillRect(0,0,600,600);
+            if(gameLoop) clearTimeout(gameLoop);
+            cancelAnimationFrame(animFrame);
+            animFrame = null;
+        }
+
+        function runGame() {
+            d = nextDir;
+            let nx = snake[0].x; let ny = snake[0].y;
+            if(d === "LEFT") nx -= box; if(d === "UP") ny -= box;
+            if(d === "RIGHT") nx += box; if(d === "DOWN") ny += box;
+
+            const collision = snake.some(s => s.x === nx && s.y === ny);
+            if(nx < 0 || nx >= 600 || ny < 0 || ny >= 600 || collision) {
+                bgMusic.pause();
+                playSfx(150, "sawtooth", 0.4);
+                if(score === 0) unlock(0); if(collision) unlock(8);
+                
+                const currentHS = localStorage.getItem("snake_highscore") || 0;
+                if(score > currentHS) localStorage.setItem("snake_highscore", score);
+                
+                document.getElementById("final-score").innerText = score;
+                document.getElementById("game-over").style.display = "flex";
+                updateAchievementUI();
+                return;
+            }
+
+            if(nx === food.x && ny === food.y) {
+                score++; 
+                document.getElementById("score").innerText = score;
+                playSfx(600, "sine", 0.05);
+                for(let i=0; i<15; i++) particles.push(new Particle(food.x+10, food.y+10));
+                
+                let newFood;
+                while(true) {
+                    newFood = {x: Math.floor(Math.random()*30)*box, y: Math.floor(Math.random()*30)*box};
+                    if(!snake.some(s => s.x === newFood.x && s.y === newFood.y)) break;
+                }
+                food = newFood;
+                if(currentSpeed > MIN_SPEED) currentSpeed -= SPEED_DECREMENT;
+                checkAchievements();
+            } else { snake.pop(); }
+
+            snake.unshift({x: nx, y: ny});
+            gameLoop = setTimeout(runGame, currentSpeed);
+        }
+
+        function drawEverything() {
+            ctx.fillStyle = "black"; ctx.fillRect(0, 0, 600, 600);
+            ctx.font = "20px serif"; ctx.fillText("🍎", food.x, food.y + 18);
+
+            particles.forEach((p, i) => {
+                p.update(); p.draw();
+                if(p.life <= 0) particles.splice(i, 1);
+            });
+
+            snake.forEach((s, i) => {
+                ctx.fillStyle = (i === 0) ? "#2ecc71" : "#27ae60";
+                ctx.fillRect(s.x, s.y, box-1, box-1);
+            });
+
+            animFrame = requestAnimationFrame(drawEverything);
+        }
+
+        document.addEventListener("keydown", e => {
+            if(e.keyCode === 37 && d !== "RIGHT") nextDir = "LEFT";
+            if(e.keyCode === 38 && d !== "DOWN") nextDir = "UP";
+            if(e.keyCode === 39 && d !== "LEFT") nextDir = "RIGHT";
+            if(e.keyCode === 40 && d !== "UP") nextDir = "DOWN";
+            if([37,38,39,40].includes(e.keyCode)) e.preventDefault();
+        });
+
+        function checkAchievements() {
+            if(score >= 1) unlock(1); if(score >= 5) unlock(2);
+            if(score >= 10) unlock(3); if(score >= 25) unlock(4);
+            if(score >= 50) unlock(5); if(score >= 67) unlock(6);
+            if(score >= 100) unlock(7);
+        }
+
+        function unlock(id) {
+            if (!localStorage.getItem("snake_ach_" + id)) {
+                localStorage.setItem("snake_ach_" + id, "true");
+                playSfx(900, "sine", 0.3, 0.1); // Sonido especial de logro
+                updateAchievementUI();
+            }
+        }
+
+        function updateAchievementUI() {
+            const hs = localStorage.getItem("snake_highscore") || 0;
+            document.getElementById("high-score").innerText = hs;
+            
+            for(let i=0; i<=9; i++) {
+                const el = document.getElementById("ach-" + i);
+                if (localStorage.getItem("snake_ach_" + i)) {
+                    if(!el.classList.contains("ach-unlocked")) el.classList.add("ach-unlocked");
+                    el.innerText = "⭐ " + achNames[i];
+                    if(i === 9) document.getElementById("secret-apple").style.display = "none";
+                }
+            }
+        }
+        function unlockSecret() { unlock(9); }
+        updateAchievementUI();
+    </script>
+</body>
+</html>
